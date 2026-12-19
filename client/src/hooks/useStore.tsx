@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
+  DEMO_LOW_STOCK_ALERTS,
   INITIAL_DELIVERIES,
   INITIAL_DONATIONS,
   INITIAL_INVENTORY,
@@ -9,12 +10,18 @@ import {
   INITIAL_VOLUNTEERS,
 } from '../data/mockData';
 import {
+  fetchLowStockAlerts,
+  isLiveApiConfigured,
+  updateInventoryStock,
+} from '../services/api';
+import {
   CommunityRequest,
   DeliveryStatus,
   DeliveryTask,
   DonationRecord,
   InventoryItem,
   ItemCategory,
+  LowStockAlert,
   NGOProfile,
   ResourceTransfer,
   ToastMessage,
@@ -36,6 +43,9 @@ interface PersistedState {
 
 interface StoreContextValue extends PersistedState {
   toasts: ToastMessage[];
+  lowStockAlerts: LowStockAlert[];
+  alertsMode: 'demo' | 'live';
+  refreshLowStockAlerts: (ngoId?: string) => Promise<void>;
   notify: (title: string, tone?: ToastMessage['tone'], description?: string) => void;
   dismissToast: (id: string) => void;
   addInventoryItem: (
@@ -143,6 +153,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   });
 
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const [backendAlerts, setBackendAlerts] = useState<LowStockAlert[] | null>(null);
+  const [alertsMode, setAlertsMode] = useState<'demo' | 'live'>('demo');
 
   useEffect(() => {
     try {
@@ -168,6 +180,57 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }, 3600);
   };
 
+  const refreshLowStockAlerts = useCallback(async (ngoId?: string) => {
+    if (!isLiveApiConfigured) {
+      setBackendAlerts(null);
+      setAlertsMode('demo');
+      return;
+    }
+    try {
+      const result = await fetchLowStockAlerts(ngoId);
+      if (result.mode === 'live' && result.data) {
+        setBackendAlerts(result.data);
+        setAlertsMode('live');
+      }
+    } catch {
+      setBackendAlerts(null);
+      setAlertsMode('demo');
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isLiveApiConfigured) {
+      void refreshLowStockAlerts('ngo-1');
+    }
+  }, [refreshLowStockAlerts]);
+
+  const lowStockAlerts = useMemo<LowStockAlert[]>(() => {
+    if (alertsMode === 'live' && backendAlerts) {
+      return backendAlerts;
+    }
+
+    const derivedAlerts: LowStockAlert[] = state.inventory
+      .filter((item) => item.ngoId === 'ngo-1' && item.available < item.minThreshold)
+      .map((item) => {
+        const deficit = item.minThreshold - item.available;
+        return {
+          id: `demo-inv-alert-${item.id}`,
+          inventoryItemId: item.id,
+          itemName: item.name,
+          ngoId: item.ngoId,
+          ngoName: item.ngoName,
+          availableStock: item.available,
+          minThreshold: item.minThreshold,
+          deficit,
+          message: `Available stock is below the minimum threshold. Restock at least ${deficit} ${deficit === 1 ? 'unit' : 'units'} soon.`,
+          source: 'demo',
+          triggeredAt: item.updatedAt,
+        };
+      });
+
+    return [...DEMO_LOW_STOCK_ALERTS, ...derivedAlerts];
+  }, [alertsMode, backendAlerts, state.inventory]);
+
   const addInventoryItem = (item: Omit<InventoryItem, 'id' | 'updatedAt'>) => {
     const newItem: InventoryItem = {
       ...item,
@@ -175,17 +238,54 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       updatedAt: todayIso(),
     };
     setState((prev) => ({ ...prev, inventory: [newItem, ...prev.inventory] }));
-    notify('Inventory item added', 'success', `${item.name} (${item.available} available)`);
+    if (newItem.available < newItem.minThreshold) {
+      notify(
+        'Low-stock alert triggered',
+        'warning',
+        `${newItem.name}: ${newItem.available} available (min threshold ${newItem.minThreshold}).`
+      );
+    } else {
+      notify('Inventory item added', 'success', `${item.name} (${item.available} available)`);
+    }
   };
 
   const updateInventoryItem = (id: string, patch: Partial<InventoryItem>) => {
+    let updatedItem: InventoryItem | undefined;
     setState((prev) => ({
       ...prev,
-      inventory: prev.inventory.map((it) =>
-        it.id === id ? { ...it, ...patch, updatedAt: todayIso() } : it
-      ),
+      inventory: prev.inventory.map((it) => {
+        if (it.id !== id) return it;
+        updatedItem = { ...it, ...patch, updatedAt: todayIso() };
+        return updatedItem;
+      }),
     }));
-    notify('Inventory updated', 'info');
+
+    if (isLiveApiConfigured) {
+      void updateInventoryStock(id, {
+        available: patch.available,
+        reserved: patch.reserved,
+        distributed: patch.distributed,
+        min_threshold: patch.minThreshold,
+        name: patch.name,
+        category: patch.category,
+        location: patch.location,
+        condition: patch.condition,
+      })
+        .then(() => refreshLowStockAlerts('ngo-1'))
+        .catch(() => {
+          notify('Backend sync unavailable', 'warning', 'Saved in local demo mode.');
+        });
+    }
+
+    if (updatedItem && updatedItem.available < updatedItem.minThreshold) {
+      notify(
+        'Low-stock alert triggered',
+        'warning',
+        `${updatedItem.name}: ${updatedItem.available} available (min threshold ${updatedItem.minThreshold}).`
+      );
+    } else {
+      notify('Inventory updated', 'info');
+    }
   };
 
   const deleteInventoryItem = (id: string) => {
@@ -426,6 +526,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       value={{
         ...state,
         toasts,
+        lowStockAlerts,
+        alertsMode,
+        refreshLowStockAlerts,
         notify,
         dismissToast,
         addInventoryItem,

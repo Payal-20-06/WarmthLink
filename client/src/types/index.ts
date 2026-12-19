@@ -183,3 +183,31 @@ export interface ToastMessage {
   description?: string;
   tone: 'info' | 'success' | 'warning' | 'error';
 }
+
+export type LowStockAlertSource = 'demo' | 'backend';
+
+export interface LowStockAlert {
+  id: string;
+  inventoryItemId: string;
+  itemName: string;
+  ngoId: string;
+  ngoName: string;
+  availableStock: number;
+  minThreshold: number;
+  deficit: number;
+  message: string;
+  source: LowStockAlertSource;
+  triggeredAt: string;
+}
+
+export interface InventoryStockUpdatePayload {
+  available?: number;
+  reserved?: number;
+  distributed?: number;
+  min_threshold?: number;
+  name?: string;
+  category?: ItemCategory;
+  location?: string;
+  condition?: 'New' | 'Gently Used';
+}
+

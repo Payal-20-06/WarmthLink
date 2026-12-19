@@ -2,7 +2,6 @@ import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
-  ArrowRight,
   ClipboardList,
   Package,
   PackageCheck,
@@ -19,13 +18,14 @@ import {
   YAxis,
 } from 'recharts';
 import { DashboardLayout } from '../../layouts/DashboardLayout';
+import { LowStockAlertCard } from '../../components/LowStockAlertCard';
 import { StatCard } from '../../components/StatCard';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useStore } from '../../hooks/useStore';
 import { ITEM_CATEGORIES } from '../../data/mockData';
 
 export default function NGODashboard() {
-  const { inventory, requests, transfers } = useStore();
+  const { inventory, requests, transfers, lowStockAlerts, alertsMode } = useStore();
 
   const stats = useMemo(() => {
     const ngoStock = inventory.filter((i) => i.ngoId === 'ngo-1');
@@ -102,9 +102,9 @@ export default function NGODashboard() {
           <StatCard
             label="Pending Requests"
             value={stats.pendingReqs}
-            helper={`${stats.lowStock.length} low-stock alerts`}
+            helper={`${lowStockAlerts.length} active low-stock ${lowStockAlerts.length === 1 ? 'alert' : 'alerts'}`}
             icon={ClipboardList}
-            tone={stats.lowStock.length > 0 ? 'alert' : 'default'}
+            tone={lowStockAlerts.length > 0 ? 'alert' : 'default'}
           />
         </div>
 
@@ -153,37 +153,35 @@ export default function NGODashboard() {
 
           <section className="lg:col-span-4 bg-white border border-[#dce4ec] rounded-sm p-5 sm:p-6 flex flex-col">
             <div className="flex items-center justify-between gap-2 mb-4">
-              <h2 className="text-base font-bold text-[#1b2638]">Low-Stock Alerts</h2>
-              <AlertTriangle className="w-4 h-4 text-rose-600" />
+              <div>
+                <h2 className="text-base font-bold text-[#1b2638]">Low-Stock Alerts</h2>
+                <p className="text-xs text-[#5e7184] tabular-nums">
+                  {lowStockAlerts.length} active {lowStockAlerts.length === 1 ? 'alert' : 'alerts'}
+                  {' · '}
+                  {alertsMode === 'live' ? 'Live backend' : 'Demo mode'}
+                </p>
+              </div>
+              <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
             </div>
-            {stats.lowStock.length === 0 ? (
+            {lowStockAlerts.length === 0 ? (
               <p className="text-sm text-[#5e7184]">All categories are above minimum thresholds.</p>
             ) : (
-              <div className="space-y-3 flex-1">
-                {stats.lowStock.map((item) => (
-                  <div
-                    key={item.id}
-                    className="p-3.5 border border-rose-200 bg-rose-50/50 rounded-sm"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="text-sm font-semibold text-[#1b2638] leading-snug">
-                        {item.name}
-                      </p>
-                      <StatusBadge status="Low Stock" />
-                    </div>
-                    <p className="mt-1.5 text-xs text-[#5e7184] tabular-nums">
-                      {item.available} available · Threshold {item.minThreshold}
-                    </p>
-                    <Link
-                      to="/ngo/sharing"
-                      className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#1b2638] hover:text-[#50697d]"
-                    >
-                      Request surplus transfer <ArrowRight className="w-3 h-3" />
-                    </Link>
-                  </div>
+              <div className="space-y-3 flex-1 max-h-80 overflow-y-auto pr-1">
+                {lowStockAlerts.map((alert) => (
+                  <LowStockAlertCard
+                    key={alert.id}
+                    alert={alert}
+                    actionTo="/ngo/sharing"
+                    actionLabel="Request surplus transfer"
+                  />
                 ))}
               </div>
             )}
+            <p className="mt-4 pt-3 border-t border-[#ebf0f5] text-[11px] text-[#5e7184] font-serif italic">
+              {alertsMode === 'live'
+                ? 'Alerts synced from FastAPI + PostgreSQL + AWS Lambda pipeline.'
+                : 'Demo alerts shown locally. Ready for FastAPI + PostgreSQL + AWS Lambda integration.'}
+            </p>
           </section>
         </div>
 

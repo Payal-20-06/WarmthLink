@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { Edit2, Plus, Search, Trash2 } from 'lucide-react';
+import { AlertTriangle, Edit2, Plus, Search, Trash2 } from 'lucide-react';
 import { DashboardLayout } from '../../layouts/DashboardLayout';
 import { DataTable, TableColumn } from '../../components/DataTable';
+import { LowStockAlertCard } from '../../components/LowStockAlertCard';
 import { Modal } from '../../components/Modal';
 import { StatusBadge } from '../../components/StatusBadge';
 import { ITEM_CATEGORIES, REGIONS } from '../../data/mockData';
@@ -31,8 +32,15 @@ const EMPTY_FORM: FormState = {
 };
 
 export default function Inventory() {
-  const { inventory, addInventoryItem, updateInventoryItem, deleteInventoryItem, notify } =
-    useStore();
+  const {
+    inventory,
+    lowStockAlerts,
+    alertsMode,
+    addInventoryItem,
+    updateInventoryItem,
+    deleteInventoryItem,
+    notify,
+  } = useStore();
 
   const [query, setQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('All');
@@ -129,12 +137,23 @@ export default function Inventory() {
       align: 'right',
       render: (item) => (
         <span
-          className={`font-semibold ${
+          className={`inline-flex items-center gap-1 font-semibold ${
             item.available < item.minThreshold ? 'text-rose-700' : 'text-[#1b2638]'
           }`}
         >
+          {item.available < item.minThreshold && (
+            <AlertTriangle className="w-3.5 h-3.5 text-rose-600" aria-hidden="true" />
+          )}
           {item.available}
         </span>
+      ),
+    },
+    {
+      key: 'minThreshold',
+      header: 'Min Threshold',
+      align: 'right',
+      render: (item) => (
+        <span className="text-[#5e7184] tabular-nums">{item.minThreshold}</span>
       ),
     },
     {
@@ -152,11 +171,20 @@ export default function Inventory() {
     {
       key: 'status',
       header: 'Stock Status',
-      render: (item) => (
-        <StatusBadge
-          status={item.available < item.minThreshold ? 'Low Stock' : 'Healthy'}
-        />
-      ),
+      render: (item) => {
+        const isLow = item.available < item.minThreshold;
+        const deficit = item.minThreshold - item.available;
+        return (
+          <div className="space-y-1">
+            <StatusBadge status={isLow ? 'Low Stock' : 'Healthy'} />
+            {isLow && (
+              <p className="text-[11px] text-rose-700 whitespace-nowrap">
+                Restock {deficit} more {deficit === 1 ? 'unit' : 'units'}
+              </p>
+            )}
+          </div>
+        );
+      },
     },
     {
       key: 'actions',
@@ -256,6 +284,37 @@ export default function Inventory() {
             </div>
           </div>
         </div>
+
+        {lowStockAlerts.length > 0 && (
+          <section className="bg-white border border-[#dce4ec] rounded-sm p-4 sm:p-5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+                <h2 className="text-sm font-bold text-[#1b2638]">
+                  Active Low-Stock Alerts ({lowStockAlerts.length})
+                </h2>
+              </div>
+              <span className="text-xs text-[#5e7184] font-serif italic">
+                {alertsMode === 'live'
+                  ? 'Live backend alerts · Synced via FastAPI'
+                  : 'Demo alert data · Updates automatically when stock changes'}
+              </span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              {lowStockAlerts.map((alert) => {
+                const matchedItem = ngoItems.find((i) => i.id === alert.inventoryItemId);
+                return (
+                  <LowStockAlertCard
+                    key={alert.id}
+                    alert={alert}
+                    compact
+                    onEdit={matchedItem ? () => openEdit(matchedItem) : undefined}
+                  />
+                );
+              })}
+            </div>
+          </section>
+        )}
 
         <DataTable
           columns={columns}
@@ -373,7 +432,7 @@ export default function Inventory() {
             </div>
             <div>
               <label className="block text-xs font-semibold text-[#1b2638] mb-1">
-                Alert Min
+                Min Threshold
               </label>
               <input
                 type="number"
