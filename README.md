@@ -1,20 +1,100 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# WarmthLink
 
-# Run and deploy your AI Studio app
+### Winter Relief Inventory & Resource Coordination Platform
 
-This contains everything you need to run your app locally.
+WarmthLink is a platform designed to connect people in need of winter essentials with donors, NGOs, and volunteers. It helps coordinate winter relief resources, manage inventory, track requests, and support last-mile distribution.
 
-View your app in AI Studio: https://ai.studio/apps/2737464c-2da8-4a68-9b06-a17165ccc866
+## Key Features
+
+- **User Roles:** Separate dashboards for Admins, NGOs, Donors, and Volunteers.
+- **Resource Management:** Manage winter essentials and inventory.
+- **Community Requests:** Submit and manage requests for winter supplies.
+- **Smart Matching:** Help match available resources with community needs.
+- **Donation Tracking:** Track donations and donation history.
+- **Volunteer Coordination:** Manage assigned tasks and delivery tracking.
+- **Admin Dashboard:** Monitor platform activities and manage users.
+
+## Technology Stack
+
+**Frontend**
+- React 19
+- TypeScript
+- Vite
+- Tailwind CSS 4
+- React Router
+- Recharts
+- Lucide React
+
+**Backend (Planned)**
+- FastAPI
+- PostgreSQL
+
+## Project Structure
+
+```text
+WarmthLink/
+├── public/
+├── src/
+│   ├── assets/
+│   ├── components/
+│   ├── data/
+│   ├── hooks/
+│   ├── layouts/
+│   ├── pages/
+│   │   ├── admin/
+│   │   ├── donor/
+│   │   ├── ngo/
+│   │   └── volunteer/
+│   ├── services/
+│   ├── types/
+│   └── utils/
+├── package.json
+├── index.html
+└── vite.config.ts
+```
 
 ## Run Locally
 
-**Prerequisites:**  Node.js
+### Prerequisites
+- Node.js
+- npm
 
+### Installation
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+1. Clone the repository:
+
+```bash
+git clone https://github.com/Payal-20-06/WarmthLink.git
+```
+
+2. Navigate to the project directory:
+
+```bash
+cd WarmthLink
+```
+
+3. Install dependencies:
+
+```bash
+npm install
+```
+
+4. Start the development server:
+
+```bash
+npm run dev
+```
+
+5. Open the local URL displayed in your terminal.
+
+## Project Status
+
+The frontend is developed. Backend integration and database connectivity are planned/in progress.
+
+## Important Note
+
+This project uses demonstration data for development. No real NGO partnerships or verified relief distributions are claimed.
+
+## Repository
+
+https://github.com/Payal-20-06/WarmthLink
