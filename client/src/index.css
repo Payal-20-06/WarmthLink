@@ -1,0 +1,393 @@
+@import "tailwindcss";
+
+@theme {
+  /* Typography */
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-display: "Manrope", "Inter", system-ui, -apple-system, sans-serif;
+  --font-serif: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  /* Deep Winter Navy */
+  --color-winter-abyss: #0b1628;
+  --color-winter-navy: #11223a;
+  --color-winter-slate: #192d4a;
+  --color-winter-dusk: #0f1d32;
+
+  /* Icy Blue & Snow White */
+  --color-snow-canvas: #f4f7fb;
+  --color-snow-card: #ffffff;
+  --color-snow-subtle: #f8fafc;
+  --color-ice-border: #dce6f2;
+  --color-ice-divider: #e7eef6;
+  --color-ice-frost: #bfd7ed;
+  --color-ice-sky: #93c5fd;
+
+  /* Warm Amber Lantern Accents */
+  --color-amber-lantern: #f59e0b;
+  --color-amber-deep: #d97706;
+  --color-amber-soft: #fef3c7;
+
+  /* Legacy alias tokens preserved for un-migrated phases */
+  --color-glacier: #637d91;
+  --color-glacier-deep: #50697d;
+  --color-glacier-light: #7c97ac;
+  --color-navy: #11223a;
+  --color-navy-deep: #0b1628;
+  --color-navy-card: #192d4a;
+  --color-aqua: #93c5fd;
+  --color-frost: #f4f7fb;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+    font-family: var(--font-sans);
+    background-color: #f4f7fb;
+    color: #0b1628;
+  }
+
+  section[id] {
+    scroll-margin-top: 4.5rem;
+  }
+
+  body {
+    margin: 0;
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    outline-color: #f59e0b;
+  }
+
+  :focus-visible {
+    outline: 2px solid #f59e0b;
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+/* Subtle GPU-friendly motion primitives */
+@keyframes wlFadeUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes wlFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes wlWordMaskIn {
+  from {
+    opacity: 0.01;
+    transform: translate3d(0, 108%, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0%, 0);
+  }
+}
+
+@keyframes wlModalIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes wlLanternPulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale3d(1, 1, 1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale3d(1.07, 1.07, 1);
+  }
+}
+
+@keyframes wlCrossfadeIn {
+  from {
+    opacity: 0;
+    transform: scale3d(1.035, 1.035, 1);
+  }
+  to {
+    opacity: 1;
+    transform: scale3d(1, 1, 1);
+  }
+}
+
+.wl-page-enter {
+  animation: wlFadeUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.wl-hero-stagger-1 {
+  animation: wlFadeUp 0.62s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both;
+}
+
+.wl-hero-stagger-2 {
+  animation: wlFadeUp 0.62s cubic-bezier(0.22, 1, 0.36, 1) 0.22s both;
+}
+
+.wl-hero-stagger-3 {
+  animation: wlFadeUp 0.62s cubic-bezier(0.22, 1, 0.36, 1) 0.36s both;
+}
+
+.wl-hero-stagger-4 {
+  animation: wlFadeUp 0.62s cubic-bezier(0.22, 1, 0.36, 1) 0.48s both;
+}
+
+.wl-backdrop-enter {
+  animation: wlFadeIn 0.2s ease-out both;
+}
+
+.wl-modal-enter {
+  animation: wlModalIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.wl-lantern-pulse {
+  animation: wlLanternPulse 5.2s ease-in-out infinite;
+}
+
+.wl-image-swap {
+  animation: wlCrossfadeIn 0.58s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Cinematic masked word reveal */
+.wl-word-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+
+.wl-word-mask-inner {
+  display: inline-block;
+  transform: translate3d(0, 108%, 0);
+  opacity: 0.01;
+}
+
+.wl-word-mask-inner.is-active {
+  animation: wlWordMaskIn 0.68s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Scroll-triggered reveal state classes */
+.wl-reveal {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+  transition:
+    opacity 0.66s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.66s cubic-bezier(0.22, 1, 0.36, 1),
+    clip-path 0.78s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.64s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.wl-reveal[data-reveal-variant='down'] {
+  transform: translate3d(0, -20px, 0);
+}
+
+.wl-reveal[data-reveal-variant='soft-scale'] {
+  transform: translate3d(0, 18px, 0) scale3d(0.965, 0.965, 1);
+}
+
+.wl-reveal[data-reveal-variant='slide-left'] {
+  transform: translate3d(-26px, 0, 0);
+}
+
+.wl-reveal[data-reveal-variant='slide-right'] {
+  transform: translate3d(26px, 0, 0);
+}
+
+.wl-reveal[data-reveal-variant='mask'],
+.wl-reveal[data-reveal-variant='text-mask'] {
+  opacity: 0.9;
+  transform: translate3d(0, 16px, 0);
+  clip-path: inset(0 0 22% 0 round 6px);
+}
+
+.wl-reveal[data-reveal-variant='image-mask-up'] {
+  opacity: 0.92;
+  transform: translate3d(0, 12px, 0) scale3d(1.03, 1.03, 1);
+  clip-path: inset(12% 0 0 0 round 12px);
+}
+
+.wl-reveal[data-reveal-variant='image-mask-left'] {
+  opacity: 0.92;
+  transform: translate3d(10px, 0, 0) scale3d(1.025, 1.025, 1);
+  clip-path: inset(0 14% 0 0 round 12px);
+}
+
+.wl-reveal[data-reveal-variant='blur'] {
+  opacity: 0;
+  filter: blur(6px);
+  transform: translate3d(0, 14px, 0);
+  will-change: opacity, transform, filter;
+}
+
+.wl-reveal.is-visible {
+  opacity: 1;
+  filter: blur(0px);
+  transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+  clip-path: inset(0 0 0 0 round 0px);
+}
+
+.wl-reveal.is-settled {
+  will-change: auto;
+  transform: none;
+  clip-path: none;
+  filter: none;
+}
+
+.wl-swap-enter {
+  animation: wlFadeUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Unified restrained card interaction polish */
+.wl-card-lift {
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease;
+}
+
+.wl-card-lift:hover {
+  transform: translate3d(0, -2px, 0);
+  box-shadow: 0 10px 26px -14px rgba(11, 22, 40, 0.18);
+}
+
+.wl-card-lift:active {
+  transform: translate3d(0, 0, 0) scale3d(0.994, 0.994, 1);
+}
+
+/* Subtle dark-navy card lift for hero/storytelling surfaces */
+.wl-card-lift-dark {
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease;
+}
+
+.wl-card-lift-dark:hover {
+  transform: translate3d(0, -3px, 0);
+  box-shadow: 0 18px 38px -18px rgba(0, 0, 0, 0.55);
+}
+
+/* Soft edge-hidden horizontal swipe helper for mobile/tablet story rails */
+.wl-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.wl-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Custom subtle scrollbars for dashboard tables and sidebar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(17, 34, 58, 0.28);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(17, 34, 58, 0.48);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .wl-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+    filter: none !important;
+    transition: none !important;
+    will-change: auto !important;
+  }
+
+  .wl-word-mask-inner {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+  }
+
+  .wl-card-lift,
+  .wl-card-lift:hover,
+  .wl-card-lift:active,
+  .wl-card-lift-dark,
+  .wl-card-lift-dark:hover {
+    transform: none !important;
+    transition: border-color 150ms ease, box-shadow 150ms ease !important;
+  }
+
+  .wl-page-enter,
+  .wl-hero-stagger-1,
+  .wl-hero-stagger-2,
+  .wl-hero-stagger-3,
+  .wl-hero-stagger-4,
+  .wl-backdrop-enter,
+  .wl-modal-enter,
+  .wl-lantern-pulse,
+  .wl-image-swap,
+  .wl-swap-enter {
+    animation: none !important;
+  }
+
+  .will-change-transform {
+    will-change: auto !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

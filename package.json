@@ -1,0 +1,15 @@
+{
+  "name": "warmthlink",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": [
+    "client"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=warmthlink-client",
+    "build": "npm run build --workspace=warmthlink-client",
+    "preview": "npm run preview --workspace=warmthlink-client",
+    "clean": "npm run clean --workspace=warmthlink-client",
+    "lint": "npm run lint --workspace=warmthlink-client"
+  }
+}
