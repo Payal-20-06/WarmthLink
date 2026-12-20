@@ -27,8 +27,7 @@ export default function SmartMatching() {
               <h2 className="text-sm font-bold">Transparent Rule-Based Recommendations</h2>
               <p className="text-xs text-white/75 mt-1 max-w-2xl">
                 Scores combine exact category match (20 pts), quantity coverage (35 pts),
-                region proximity (30 pts), and urgency priority (15 pts). All allocations
-                immediately reserve stock and assign a delivery task in demo state.
+                region proximity (30 pts), and urgency priority (15 pts). Allocations are validated by FastAPI and reserve PostgreSQL inventory in a transaction.
               </p>
             </div>
           </div>

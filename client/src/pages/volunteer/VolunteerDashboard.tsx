@@ -1,3 +1,4 @@
+import { VerificationStatusCard } from '../../components/VerificationStatusCard';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, ClipboardList, Clock, Truck } from 'lucide-react';
@@ -25,7 +26,7 @@ export default function VolunteerDashboard() {
     <DashboardLayout
       role="volunteer"
       title="Volunteer Field Overview"
-      subtitle={`${user?.name || 'Rohan Mehta'} · ${user?.location || 'Manali Valley'} · Demonstration mode`}
+      subtitle={`${user?.name || 'Volunteer'} · ${user?.location || 'Location not set'}`}
       actions={
         <Link
           to="/volunteer/report-needs"
@@ -35,7 +36,7 @@ export default function VolunteerDashboard() {
         </Link>
       }
     >
-      <div className="space-y-6">
+      <div className="space-y-6">\n        <VerificationStatusCard />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard
             label="Assigned Tasks"

@@ -107,15 +107,12 @@ export default function CommunityRequests() {
                 <div className="pt-3 border-t border-[#ebf0f5] flex items-center justify-between gap-2 flex-wrap">
                   <StatusBadge status={req.status} />
                   <div className="flex items-center gap-2">
-                    {req.status !== 'Approved' && req.status !== 'Rejected' && (
+                    {['Verified', 'Matched'].includes(req.status) && (
                       <>
                         <button
                           type="button"
                           onClick={() =>
-                            updateRequestStatus(req.id, 'Approved', {
-                              id: 'ngo-1',
-                              name: 'Himalaya Care Foundation',
-                            })
+                            updateRequestStatus(req.id, 'Approved')
                           }
                           className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#1b2638] hover:bg-[#2c3f5a] text-white text-xs font-semibold rounded-sm cursor-pointer"
                         >

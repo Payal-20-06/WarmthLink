@@ -47,8 +47,7 @@ export function computeMatches(
   const openRequests = requests.filter(
     (req) =>
       req.status === 'Verified' ||
-      req.status === 'Matched' ||
-      req.status === 'Pending Verification'
+      req.status === 'Matched'
   );
 
   const recommendations: MatchRecommendation[] = [];

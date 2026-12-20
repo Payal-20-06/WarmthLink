@@ -4,7 +4,6 @@ import {
   DonationRecord,
   InventoryItem,
   ItemCategory,
-  LowStockAlert,
   NGOProfile,
   ResourceTransfer,
   User,
@@ -670,26 +669,3 @@ export const TESTIMONIALS = [
     image: IMAGES.community,
   },
 ];
-
-/**
- * Demonstration low-stock alerts kept strictly separate from real backend data.
- * Replaced automatically when fetchLowStockAlerts() returns live data from the
- * FastAPI + PostgreSQL + AWS Lambda pipeline.
- */
-export const DEMO_LOW_STOCK_ALERTS: LowStockAlert[] = [
-  {
-    id: 'demo-alert-blankets-hub-a',
-    inventoryItemId: 'demo-inv-blankets-hub-a',
-    itemName: 'Blankets',
-    ngoId: 'ngo-hub-a',
-    ngoName: 'NGO Relief Hub A',
-    availableStock: 8,
-    minThreshold: 20,
-    deficit: 12,
-    message:
-      'Stock is below the minimum threshold. Please restock at least 12 blankets soon to avoid winter relief delays.',
-    source: 'demo',
-    triggeredAt: '2026-12-19',
-  },
-];
-

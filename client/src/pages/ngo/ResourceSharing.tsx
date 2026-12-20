@@ -4,12 +4,14 @@ import { DashboardLayout } from '../../layouts/DashboardLayout';
 import { DataTable, TableColumn } from '../../components/DataTable';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useStore } from '../../hooks/useStore';
+import { useAuth } from '../../hooks/useAuth';
 import { ResourceTransfer } from '../../types';
 import { findSurplusShortagePairs } from '../../utils/matching';
 
 export default function ResourceSharing() {
-  const { inventory, transfers, createTransferRequest, updateTransferStatus } =
-    useStore();
+  const { inventory, transfers, ngos, createTransferRequest, updateTransferStatus } = useStore();
+  const { user } = useAuth();
+  const myNgo = ngos.find(ngo => ngo.userId === user?.id);
 
   const pairs = useMemo(() => findSurplusShortagePairs(inventory), [inventory]);
 
@@ -62,11 +64,11 @@ export default function ResourceSharing() {
       header: 'Actions',
       align: 'right',
       render: (t) =>
-        t.status === 'Requested' ? (
+        t.status === 'Requested' && t.toNgoId === myNgo?.id ? (
           <div className="inline-flex items-center gap-1.5">
             <button
               type="button"
-              onClick={() => updateTransferStatus(t.id, 'Reserved')}
+              onClick={() => updateTransferStatus(t.id, 'Approved')}
               className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#1b2638] text-white text-xs font-semibold rounded-sm cursor-pointer"
             >
               <Check className="w-3 h-3" />
@@ -143,6 +145,7 @@ export default function ResourceSharing() {
                           itemName: p.surplus.name,
                           quantity: p.suggestedQty,
                           reason: `Auto-suggested rebalance to resolve ${p.shortage.location} low-stock alert.`,
+                          inventoryItemId: p.surplus.id,
                         })
                       }
                       className="px-4 py-1.5 bg-[#1b2638] hover:bg-[#2c3f5a] text-white text-xs font-semibold rounded-sm cursor-pointer"

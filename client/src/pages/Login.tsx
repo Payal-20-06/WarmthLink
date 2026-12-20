@@ -29,31 +29,44 @@ const ROLE_OPTIONS: Array<{
 ];
 
 export default function Login() {
-  const { loginAsRole } = useAuth();
+  const { login, logout } = useAuth();
   const { notify } = useStore();
   const navigate = useNavigate();
 
   const [role, setRole] = useState<UserRole>('ngo');
-  const [email, setEmail] = useState('coordinator@himalayacare.demo');
-  const [password, setPassword] = useState('warmthlink2026');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     if (!email.trim() || !email.includes('@')) {
       setError('Please enter a valid email address.');
       return;
     }
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters.');
+    if (!password) {
+      setError('Please enter your password.');
       return;
     }
 
-    const user = loginAsRole(role, email);
-    notify(`Welcome back, ${user.name}`, 'success', 'Signed into demonstration workspace.');
-    navigate(getDefaultRouteForRole(role));
+    setSubmitting(true);
+    try {
+      const authenticatedUser = await login(email, password);
+      if (authenticatedUser.role !== role) {
+        await logout();
+        setError(`This account belongs to the ${authenticatedUser.role} role. Select the matching role to continue.`);
+        return;
+      }
+      notify(`Welcome back, ${authenticatedUser.name}`, 'success', 'You are signed in to WarmthLink.');
+      navigate(getDefaultRouteForRole(authenticatedUser.role));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to sign in. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -83,8 +96,7 @@ export default function Login() {
                 Sign in to WarmthLink
               </h1>
               <p className="mt-3 text-xs sm:text-sm text-white/80 leading-relaxed">
-                Select any role to explore live interactive workflows using
-                clearly labeled demonstration data.
+                Choose your account role, then sign in with the email and password you registered with.
               </p>
             </div>
             <p className="relative z-10 text-[11px] text-white/65 font-serif italic pt-8">
@@ -187,7 +199,7 @@ export default function Login() {
                 type="submit"
                 className="w-full py-3 bg-[#1b2638] hover:bg-[#2c3f5a] text-white text-xs font-bold tracking-wide transition-colors cursor-pointer"
               >
-                Enter {ROLE_OPTIONS.find((r) => r.role === role)?.title} Dashboard
+                {submitting ? 'Signing in…' : `Enter ${ROLE_OPTIONS.find((r) => r.role === role)?.title} Dashboard`}
               </button>
             </form>
 

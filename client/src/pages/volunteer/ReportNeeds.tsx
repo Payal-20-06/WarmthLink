@@ -44,7 +44,7 @@ export default function ReportNeeds() {
       quantityRequired: Math.max(1, Number(quantityRequired) || 1),
       urgency,
       description: description.trim(),
-      reportedBy: user?.name || 'Rohan Mehta (Volunteer)',
+      reportedBy: user?.name || 'Volunteer',
       imageUrl,
     });
 
@@ -53,7 +53,7 @@ export default function ReportNeeds() {
     setDescription('');
     setImageUrl(undefined);
     notify('Need report added to queue', 'success', 'Visible in NGO & Admin dashboards.');
-    navigate('/volunteer');
+    navigate(user?.role === 'community' ? '/volunteer/deliveries' : '/volunteer');
   };
 
   return (

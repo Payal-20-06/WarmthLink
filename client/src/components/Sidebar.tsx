@@ -17,7 +17,7 @@ import {
   Truck,
   X,
 } from 'lucide-react';
-import { getDefaultRouteForRole, useAuth } from '../hooks/useAuth';
+import { useAuth } from '../hooks/useAuth';
 import { UserRole } from '../types';
 
 interface NavItem {
@@ -45,7 +45,6 @@ const ROLE_NAV: Record<UserRole, NavItem[]> = {
   community: [
     { label: 'Report Needs', to: '/volunteer/report-needs', icon: ClipboardList },
     { label: 'Delivery Tracking', to: '/volunteer/deliveries', icon: Truck },
-    { label: 'Volunteer Overview', to: '/volunteer', icon: LayoutDashboard, end: true },
   ],
   donor: [
     { label: 'Offer Essentials', to: '/donor', icon: HandHeart, end: true },
@@ -73,18 +72,13 @@ interface SidebarProps {
 }
 
 export function Sidebar({ activeRole, open, onClose }: SidebarProps) {
-  const { user, loginAsRole, logout } = useAuth();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
   const items = ROLE_NAV[activeRole] || ROLE_NAV.ngo;
 
-  const handleRoleSwitch = (role: UserRole) => {
-    loginAsRole(role);
-    navigate(getDefaultRouteForRole(role));
-    onClose();
-  };
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     navigate('/');
   };
 
@@ -124,7 +118,7 @@ export function Sidebar({ activeRole, open, onClose }: SidebarProps) {
             {ROLE_LABELS[activeRole]}
           </p>
           <p className="text-sm font-semibold text-white truncate mt-0.5">
-            {user?.organization || user?.name || 'Demo Session'}
+            {user?.organization || user?.name || 'Signed-in account'}
           </p>
           <p className="text-xs text-white/55 truncate mt-0.5">
             {user?.location || 'Regional Coordination'}
@@ -155,28 +149,6 @@ export function Sidebar({ activeRole, open, onClose }: SidebarProps) {
             );
           })}
         </nav>
-
-        {/* Demo role switcher */}
-        <div className="px-4 py-3 border-t border-white/10">
-          <label
-            htmlFor="role-switch"
-            className="block text-[11px] text-white/55 mb-1.5"
-          >
-            Switch Workspace (Demo)
-          </label>
-          <select
-            id="role-switch"
-            value={activeRole}
-            onChange={(e) => handleRoleSwitch(e.target.value as UserRole)}
-            className="w-full bg-[#111c2c] border border-white/15 text-white text-xs px-2.5 py-2 rounded-sm focus:border-[#7be4e2]"
-          >
-            <option value="ngo">NGO Coordinator</option>
-            <option value="volunteer">Field Volunteer</option>
-            <option value="donor">Donor</option>
-            <option value="community">Community Rep</option>
-            <option value="admin">Admin</option>
-          </select>
-        </div>
 
         {/* Footer actions */}
         <div className="px-3 py-3 border-t border-white/10 flex items-center justify-between gap-2">

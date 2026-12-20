@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, HandHeart, Package } from 'lucide-react';
 import { DashboardLayout } from '../../layouts/DashboardLayout';
@@ -17,7 +17,8 @@ export default function DonorDashboard() {
   const [quantity, setQuantity] = useState('25');
   const [itemDescription, setItemDescription] = useState('');
   const [location, setLocation] = useState(REGIONS[5]);
-  const [targetNgoName, setTargetNgoName] = useState(ngos[0]?.name || 'Himalaya Care Foundation');
+  const [targetNgoName, setTargetNgoName] = useState('');
+  useEffect(() => { if (!targetNgoName && ngos.length) setTargetNgoName(ngos.find(n => n.verificationStatus === 'Verified')?.name || ngos[0].name); }, [ngos, targetNgoName]);
   const [imageUrl, setImageUrl] = useState<string | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
 
@@ -36,8 +37,8 @@ export default function DonorDashboard() {
     }
 
     submitDonation({
-      donorId: user?.id || 'don-1',
-      donorName: user?.name || 'Kavita Nair',
+      donorId: user?.id || '',
+      donorName: user?.name || 'Donor',
       category,
       itemDescription: itemDescription.trim(),
       quantity: Math.max(1, Number(quantity) || 1),
@@ -55,7 +56,7 @@ export default function DonorDashboard() {
     <DashboardLayout
       role="donor"
       title="Donor Contribution Portal"
-      subtitle={`${user?.name || 'Kavita Nair'} · Offer winter essentials directly to verified NGOs`}
+      subtitle={`${user?.name || 'Donor'} · Offer winter essentials directly to verified NGOs`}
       actions={
         <Link
           to="/donor/history"
@@ -93,7 +94,7 @@ export default function DonorDashboard() {
             Offer Winter Essentials
           </h2>
           <p className="text-xs text-[#5e7184] font-serif italic mt-0.5 mb-5">
-            Demonstration pledge submission — stored locally in browser state
+            Your pledge will be saved to your WarmthLink account
           </p>
 
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -154,7 +155,7 @@ export default function DonorDashboard() {
                   onChange={(e) => setTargetNgoName(e.target.value)}
                   className="w-full px-3 py-2.5 text-sm border border-[#dce4ec] rounded-sm bg-white"
                 >
-                  {ngos.map((n) => (
+                  {ngos.filter((n) => n.verificationStatus === 'Verified').map((n) => (
                     <option key={n.id} value={n.name}>
                       {n.name} ({n.region})
                     </option>

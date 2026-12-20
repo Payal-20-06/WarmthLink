@@ -1,7 +1,8 @@
 import React, { useEffect } from 'react';
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { ToastContainer } from './components/ToastContainer';
-import { AuthProvider } from './hooks/useAuth';
+import { AuthProvider, getDefaultRouteForRole, useAuth } from './hooks/useAuth';
+import { UserRole } from './types';
 import { StoreProvider } from './hooks/useStore';
 
 import Home from './pages/Home';
@@ -38,6 +39,19 @@ function ScrollToTop() {
   return null;
 }
 
+
+function ProtectedRoute({ children, allowedRoles }: { children: React.ReactNode; allowedRoles: UserRole[] }) {
+  const { user, authLoading } = useAuth();
+  if (authLoading) {
+    return <div className="min-h-screen flex items-center justify-center text-sm text-[#5e7184]">Checking your session…</div>;
+  }
+  if (!user) return <Navigate to="/login" replace />;
+  if (!allowedRoles.includes(user.role)) {
+    return <Navigate to={getDefaultRouteForRole(user.role)} replace />;
+  }
+  return <>{children}</>;
+}
+
 export default function App() {
   return (
     <AuthProvider>
@@ -51,27 +65,27 @@ export default function App() {
             <Route path="/register" element={<Register />} />
 
             {/* NGO */}
-            <Route path="/ngo" element={<NGODashboard />} />
-            <Route path="/ngo/inventory" element={<Inventory />} />
-            <Route path="/ngo/requests" element={<CommunityRequests />} />
-            <Route path="/ngo/matching" element={<SmartMatching />} />
-            <Route path="/ngo/sharing" element={<ResourceSharing />} />
-            <Route path="/ngo/reports" element={<Reports />} />
+            <Route path="/ngo" element={<ProtectedRoute allowedRoles={['ngo']}><NGODashboard /></ProtectedRoute>} />
+            <Route path="/ngo/inventory" element={<ProtectedRoute allowedRoles={['ngo']}><Inventory /></ProtectedRoute>} />
+            <Route path="/ngo/requests" element={<ProtectedRoute allowedRoles={['ngo']}><CommunityRequests /></ProtectedRoute>} />
+            <Route path="/ngo/matching" element={<ProtectedRoute allowedRoles={['ngo']}><SmartMatching /></ProtectedRoute>} />
+            <Route path="/ngo/sharing" element={<ProtectedRoute allowedRoles={['ngo']}><ResourceSharing /></ProtectedRoute>} />
+            <Route path="/ngo/reports" element={<ProtectedRoute allowedRoles={['ngo']}><Reports /></ProtectedRoute>} />
 
             {/* Volunteer / Community Rep */}
-            <Route path="/volunteer" element={<VolunteerDashboard />} />
-            <Route path="/volunteer/report-needs" element={<ReportNeeds />} />
-            <Route path="/volunteer/tasks" element={<AssignedTasks />} />
-            <Route path="/volunteer/deliveries" element={<DeliveryTracking />} />
+            <Route path="/volunteer" element={<ProtectedRoute allowedRoles={['volunteer']}><VolunteerDashboard /></ProtectedRoute>} />
+            <Route path="/volunteer/report-needs" element={<ProtectedRoute allowedRoles={['volunteer', 'community']}><ReportNeeds /></ProtectedRoute>} />
+            <Route path="/volunteer/tasks" element={<ProtectedRoute allowedRoles={['volunteer']}><AssignedTasks /></ProtectedRoute>} />
+            <Route path="/volunteer/deliveries" element={<ProtectedRoute allowedRoles={['volunteer', 'community']}><DeliveryTracking /></ProtectedRoute>} />
 
             {/* Donor */}
-            <Route path="/donor" element={<DonorDashboard />} />
-            <Route path="/donor/history" element={<DonationHistory />} />
+            <Route path="/donor" element={<ProtectedRoute allowedRoles={['donor']}><DonorDashboard /></ProtectedRoute>} />
+            <Route path="/donor/history" element={<ProtectedRoute allowedRoles={['donor']}><DonationHistory /></ProtectedRoute>} />
 
             {/* Admin */}
-            <Route path="/admin" element={<AdminDashboard />} />
-            <Route path="/admin/ngos" element={<NGOManagement />} />
-            <Route path="/admin/requests" element={<RequestVerification />} />
+            <Route path="/admin" element={<ProtectedRoute allowedRoles={['admin']}><AdminDashboard /></ProtectedRoute>} />
+            <Route path="/admin/ngos" element={<ProtectedRoute allowedRoles={['admin']}><NGOManagement /></ProtectedRoute>} />
+            <Route path="/admin/requests" element={<ProtectedRoute allowedRoles={['admin']}><RequestVerification /></ProtectedRoute>} />
 
             {/* 404 */}
             <Route path="*" element={<NotFound />} />

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Menu, RotateCcw } from 'lucide-react';
+import { Menu } from 'lucide-react';
 import { Sidebar } from '../components/Sidebar';
-import { useStore } from '../hooks/useStore';
+import { NotificationsBell } from '../components/NotificationsBell';
 import { UserRole } from '../types';
 
 interface DashboardLayoutProps {
@@ -20,7 +20,6 @@ export function DashboardLayout({
   children,
 }: DashboardLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const { resetDemoData } = useStore();
 
   return (
     <div className="min-h-screen flex bg-[#f4f7fa] text-[#1b2638]">
@@ -54,16 +53,9 @@ export function DashboardLayout({
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
+            <NotificationsBell />
             {actions}
-            <button
-              type="button"
-              onClick={resetDemoData}
-              title="Reset demonstration data"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#5e7184] hover:text-[#1b2638] border border-[#dce4ec] hover:border-[#637d91] bg-white rounded-sm transition-colors whitespace-nowrap"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              Reset Demo
-            </button>
+
           </div>
         </header>
 

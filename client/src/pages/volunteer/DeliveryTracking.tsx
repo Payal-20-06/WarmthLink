@@ -42,7 +42,7 @@ export default function DeliveryTracking() {
     <DashboardLayout
       role={user?.role === 'community' ? 'community' : 'volunteer'}
       title="Delivery Tracking"
-      subtitle="Manual milestone tracking across 5 stages — no live GPS telemetry claimed in demo mode"
+      subtitle="Update delivery milestones and keep the community informed"
     >
       <div className="space-y-5">
         {deliveries.map((task) => {
@@ -72,13 +72,15 @@ export default function DeliveryTracking() {
                   )}
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => openUpdate(task)}
-                  className="px-4 py-2 bg-[#1b2638] hover:bg-[#2c3f5a] text-white text-xs font-semibold rounded-sm whitespace-nowrap cursor-pointer shrink-0"
-                >
-                  Update Milestone
-                </button>
+                {user?.role === 'volunteer' && (
+                  <button
+                    type="button"
+                    onClick={() => openUpdate(task)}
+                    className="px-4 py-2 bg-[#1b2638] hover:bg-[#2c3f5a] text-white text-xs font-semibold rounded-sm whitespace-nowrap cursor-pointer shrink-0"
+                  >
+                    Update Milestone
+                  </button>
+                )}
               </div>
 
               {/* 5-Stage Progress Stepper */}

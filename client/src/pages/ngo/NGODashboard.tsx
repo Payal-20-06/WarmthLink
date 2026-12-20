@@ -1,7 +1,9 @@
-import React, { useMemo } from 'react';
+﻿import { VerificationStatusCard } from '../../components/VerificationStatusCard';
+import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
+  ArrowRight,
   ClipboardList,
   Package,
   PackageCheck,
@@ -18,32 +20,32 @@ import {
   YAxis,
 } from 'recharts';
 import { DashboardLayout } from '../../layouts/DashboardLayout';
-import { LowStockAlertCard } from '../../components/LowStockAlertCard';
 import { StatCard } from '../../components/StatCard';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useStore } from '../../hooks/useStore';
 import { ITEM_CATEGORIES } from '../../data/mockData';
 
 export default function NGODashboard() {
-  const { inventory, requests, transfers, lowStockAlerts, alertsMode } = useStore();
+  const { inventory, requests, transfers, deliveries, volunteers, assignDelivery, analytics, lowStockAlerts } = useStore();
+  const [selectedVolunteer, setSelectedVolunteer] = useState<Record<string, string>>({});
 
   const stats = useMemo(() => {
-    const ngoStock = inventory.filter((i) => i.ngoId === 'ngo-1');
-    const available = ngoStock.reduce((s, i) => s + i.available, 0);
+    const ngoStock = inventory;
+    const available = analytics.available_units ?? ngoStock.reduce((s, i) => s + i.available, 0);
     const reserved = ngoStock.reduce((s, i) => s + i.reserved, 0);
     const distributed = ngoStock.reduce((s, i) => s + i.distributed, 0);
     const pendingReqs = requests.filter(
       (r) => r.status === 'Pending Verification' || r.status === 'Verified'
     ).length;
-    const lowStock = ngoStock.filter((i) => i.available < i.minThreshold);
+    const lowStock = lowStockAlerts !== null ? lowStockAlerts.map((alert) => ({ id: alert.id, name: alert.itemName, available: alert.availableStock, minThreshold: alert.minThreshold })) : ngoStock.filter((i) => i.available < i.minThreshold);
     return { available, reserved, distributed, pendingReqs, lowStock };
-  }, [inventory, requests]);
+  }, [inventory, requests, analytics, lowStockAlerts]);
 
   const chartData = useMemo(
     () =>
       ITEM_CATEGORIES.map((category) => {
         const items = inventory.filter(
-          (i) => i.ngoId === 'ngo-1' && i.category === category
+          (i) => i.category === category
         );
         return {
           category: category === 'Other Essentials' ? 'Essentials' : category,
@@ -67,7 +69,7 @@ export default function NGODashboard() {
     <DashboardLayout
       role="ngo"
       title="NGO Operations Overview"
-      subtitle="Himalaya Care Foundation · Demonstration data synced locally"
+      subtitle="Inventory, requests and transfer activity for your NGO"
       actions={
         <Link
           to="/ngo/matching"
@@ -77,7 +79,7 @@ export default function NGODashboard() {
         </Link>
       }
     >
-      <div className="space-y-6">
+      <div className="space-y-6">\n        <VerificationStatusCard />
         {/* KPI Row */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard
@@ -102,9 +104,9 @@ export default function NGODashboard() {
           <StatCard
             label="Pending Requests"
             value={stats.pendingReqs}
-            helper={`${lowStockAlerts.length} active low-stock ${lowStockAlerts.length === 1 ? 'alert' : 'alerts'}`}
+            helper={`${stats.lowStock.length} low-stock alerts`}
             icon={ClipboardList}
-            tone={lowStockAlerts.length > 0 ? 'alert' : 'default'}
+            tone={stats.lowStock.length > 0 ? 'alert' : 'default'}
           />
         </div>
 
@@ -124,7 +126,7 @@ export default function NGODashboard() {
                 to="/ngo/inventory"
                 className="text-xs font-semibold text-[#50697d] hover:text-[#1b2638] whitespace-nowrap"
               >
-                Manage Stock →
+                Manage Stock â†’
               </Link>
             </div>
             <div className="h-72 w-full">
@@ -153,35 +155,37 @@ export default function NGODashboard() {
 
           <section className="lg:col-span-4 bg-white border border-[#dce4ec] rounded-sm p-5 sm:p-6 flex flex-col">
             <div className="flex items-center justify-between gap-2 mb-4">
-              <div>
-                <h2 className="text-base font-bold text-[#1b2638]">Low-Stock Alerts</h2>
-                <p className="text-xs text-[#5e7184] tabular-nums">
-                  {lowStockAlerts.length} active {lowStockAlerts.length === 1 ? 'alert' : 'alerts'}
-                  {' · '}
-                  {alertsMode === 'live' ? 'Live backend' : 'Demo mode'}
-                </p>
-              </div>
-              <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+              <h2 className="text-base font-bold text-[#1b2638]">Low-Stock Alerts</h2>
+              <AlertTriangle className="w-4 h-4 text-rose-600" />
             </div>
-            {lowStockAlerts.length === 0 ? (
+            {stats.lowStock.length === 0 ? (
               <p className="text-sm text-[#5e7184]">All categories are above minimum thresholds.</p>
             ) : (
-              <div className="space-y-3 flex-1 max-h-80 overflow-y-auto pr-1">
-                {lowStockAlerts.map((alert) => (
-                  <LowStockAlertCard
-                    key={alert.id}
-                    alert={alert}
-                    actionTo="/ngo/sharing"
-                    actionLabel="Request surplus transfer"
-                  />
+              <div className="space-y-3 flex-1">
+                {stats.lowStock.map((item) => (
+                  <div
+                    key={item.id}
+                    className="p-3.5 border border-rose-200 bg-rose-50/50 rounded-sm"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-sm font-semibold text-[#1b2638] leading-snug">
+                        {item.name}
+                      </p>
+                      <StatusBadge status="Low Stock" />
+                    </div>
+                    <p className="mt-1.5 text-xs text-[#5e7184] tabular-nums">
+                      {item.available} available Â· Threshold {item.minThreshold}
+                    </p>
+                    <Link
+                      to="/ngo/sharing"
+                      className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#1b2638] hover:text-[#50697d]"
+                    >
+                      Request surplus transfer <ArrowRight className="w-3 h-3" />
+                    </Link>
+                  </div>
                 ))}
               </div>
             )}
-            <p className="mt-4 pt-3 border-t border-[#ebf0f5] text-[11px] text-[#5e7184] font-serif italic">
-              {alertsMode === 'live'
-                ? 'Alerts synced from FastAPI + PostgreSQL + AWS Lambda pipeline.'
-                : 'Demo alerts shown locally. Ready for FastAPI + PostgreSQL + AWS Lambda integration.'}
-            </p>
           </section>
         </div>
 
@@ -194,7 +198,7 @@ export default function NGODashboard() {
                 to="/ngo/requests"
                 className="text-xs font-semibold text-[#50697d] hover:text-[#1b2638]"
               >
-                View all →
+                View all â†’
               </Link>
             </div>
             <div className="divide-y divide-[#ebf0f5]">
@@ -208,7 +212,7 @@ export default function NGODashboard() {
                       {req.communityName}
                     </p>
                     <p className="text-xs text-[#5e7184]">
-                      {req.location} · {req.familiesAffected} families · {req.quantityRequired}{' '}
+                      {req.location} Â· {req.familiesAffected} families Â· {req.quantityRequired}{' '}
                       {req.category}
                     </p>
                   </div>
@@ -228,7 +232,7 @@ export default function NGODashboard() {
                 to="/ngo/sharing"
                 className="text-xs font-semibold text-[#50697d] hover:text-[#1b2638]"
               >
-                Transfers →
+                Transfers â†’
               </Link>
             </div>
             <div className="divide-y divide-[#ebf0f5]">
@@ -241,7 +245,7 @@ export default function NGODashboard() {
                     <StatusBadge status={trf.status} />
                   </div>
                   <p className="text-xs text-[#5e7184]">
-                    {trf.fromNgoName} → {trf.toNgoName}
+                    {trf.fromNgoName} â†’ {trf.toNgoName}
                   </p>
                   <p className="text-[11px] font-serif italic text-[#7a8b9c]">
                     {trf.requestedAt}
@@ -251,7 +255,46 @@ export default function NGODashboard() {
             </div>
           </section>
         </div>
+
+        <section className="bg-white border border-[#dce4ec] rounded-sm p-5 sm:p-6">
+          <div className="flex items-center justify-between gap-3 mb-4">
+            <h2 className="text-base font-bold text-[#1b2638]">Delivery Assignment Queue</h2>
+            <span className="text-xs text-[#5e7184]">Assign verified volunteers to reserved allocations</span>
+          </div>
+          {deliveries.filter(d => !d.volunteerId).length === 0 ? (
+            <p className="text-sm text-[#5e7184]">No unassigned deliveries. New allocations will appear here.</p>
+          ) : (
+            <div className="divide-y divide-[#ebf0f5]">
+              {deliveries.filter(d => !d.volunteerId).map(task => (
+                <div key={task.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-semibold text-[#1b2638]">{task.communityName}</p>
+                    <p className="text-xs text-[#5e7184]">{task.quantity} {task.category} Â· {task.location}</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <select
+                      aria-label={`Choose volunteer for ${task.communityName}`}
+                      value={selectedVolunteer[task.allocationId || task.id] || ''}
+                      onChange={e => setSelectedVolunteer(prev => ({ ...prev, [task.allocationId || task.id]: e.target.value }))}
+                      className="px-3 py-2 text-xs border border-[#dce4ec] rounded-sm bg-white"
+                    >
+                      <option value="">Select verified volunteer</option>
+                      {volunteers.filter(v => v.status === 'Verified').map(v => <option key={v.id} value={v.id}>{v.name} Â· {v.region}</option>)}
+                    </select>
+                    <button
+                      type="button"
+                      disabled={!selectedVolunteer[task.allocationId || task.id]}
+                      onClick={() => { const volunteerId = selectedVolunteer[task.allocationId || task.id]; if (task.allocationId && volunteerId) assignDelivery(task.allocationId, volunteerId); }}
+                      className="px-3 py-2 bg-[#1b2638] disabled:opacity-40 text-white text-xs font-semibold rounded-sm"
+                    >Assign</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
       </div>
     </DashboardLayout>
   );
 }
+

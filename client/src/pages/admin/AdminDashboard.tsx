@@ -16,7 +16,7 @@ import { StatusBadge } from '../../components/StatusBadge';
 import { useStore } from '../../hooks/useStore';
 
 export default function AdminDashboard() {
-  const { ngos, volunteers, requests, inventory, deliveries, transfers } = useStore();
+  const { ngos, volunteers, requests, inventory, deliveries, transfers, analytics } = useStore();
 
   const totals = useMemo(
     () => ({
@@ -41,7 +41,7 @@ export default function AdminDashboard() {
     <DashboardLayout
       role="admin"
       title="Admin Oversight Console"
-      subtitle="Platform-wide NGO verification, community requests, transfers, and delivery monitoring (Demo)"
+      subtitle="Platform-wide NGO verification, community requests, transfers, and delivery monitoring"
       actions={
         <Link
           to="/admin/requests"
@@ -55,20 +55,20 @@ export default function AdminDashboard() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard
             label="Total NGOs"
-            value={ngos.length}
+            value={analytics.ngos ?? ngos.length}
             helper={`${totals.pendingNgos} pending review`}
             icon={Building2}
             tone="navy"
           />
           <StatCard
             label="Total Volunteers"
-            value={volunteers.length}
+            value={analytics.volunteers ?? volunteers.length}
             helper="Registered field coordinators"
             icon={Users}
           />
           <StatCard
             label="Community Requests"
-            value={requests.length}
+            value={analytics.requests ?? requests.length}
             helper={`${totals.pendingReqs} awaiting verification`}
             icon={ClipboardList}
           />
@@ -83,7 +83,7 @@ export default function AdminDashboard() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <section className="lg:col-span-7 bg-white border border-[#dce4ec] rounded-sm p-6">
             <h2 className="text-base font-bold text-[#1b2638]">
-              Families Served by Region (Demo)
+              Families Served by Region
             </h2>
             <p className="text-xs text-[#5e7184] font-serif italic mb-4">
               Verified partner coverage across mountain districts

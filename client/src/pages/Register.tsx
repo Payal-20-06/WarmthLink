@@ -60,8 +60,9 @@ export default function Register() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     if (!name.trim()) {
@@ -72,26 +73,29 @@ export default function Register() {
       setError('Please enter a valid email address.');
       return;
     }
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters.');
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters.');
       return;
     }
 
-    const user = registerUser({
-      name,
-      email,
-      role,
-      organization: organization || undefined,
-      location: region,
-      phone: phone || undefined,
-    });
-
-    notify(
-      `Account created for ${user.name}`,
-      'success',
-      'Demo registration saved locally in your browser.'
-    );
-    navigate(getDefaultRouteForRole(role));
+    setSubmitting(true);
+    try {
+      const user = await registerUser({
+        name,
+        email,
+        password,
+        role: role as Exclude<UserRole, 'admin'>,
+        organization: organization || undefined,
+        location: region,
+        phone: phone || undefined,
+      });
+      notify(`Account created for ${user.name}`, 'success', 'Your WarmthLink account is ready.');
+      navigate(getDefaultRouteForRole(user.role));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to create your account. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -231,7 +235,7 @@ export default function Register() {
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Minimum 6 characters"
+                  placeholder="Minimum 8 characters"
                   className="w-full px-3.5 py-2.5 pr-10 text-sm border border-[#dce4ec] focus:border-[#1b2638] focus:outline-none rounded-sm"
                 />
                 <button
@@ -269,7 +273,7 @@ export default function Register() {
                 type="submit"
                 className="w-full sm:w-auto px-8 py-3 bg-[#1b2638] hover:bg-[#2c3f5a] text-white text-xs font-bold tracking-wide transition-colors cursor-pointer"
               >
-                Create Account & Continue
+                {submitting ? 'Creating Account…' : 'Create Account & Continue'}
               </button>
             </div>
           </form>

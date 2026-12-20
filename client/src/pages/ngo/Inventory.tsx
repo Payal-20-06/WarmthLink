@@ -1,8 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, Edit2, Plus, Search, Trash2 } from 'lucide-react';
+import { Edit2, Plus, Search, Trash2 } from 'lucide-react';
 import { DashboardLayout } from '../../layouts/DashboardLayout';
 import { DataTable, TableColumn } from '../../components/DataTable';
-import { LowStockAlertCard } from '../../components/LowStockAlertCard';
 import { Modal } from '../../components/Modal';
 import { StatusBadge } from '../../components/StatusBadge';
 import { ITEM_CATEGORIES, REGIONS } from '../../data/mockData';
@@ -32,15 +31,8 @@ const EMPTY_FORM: FormState = {
 };
 
 export default function Inventory() {
-  const {
-    inventory,
-    lowStockAlerts,
-    alertsMode,
-    addInventoryItem,
-    updateInventoryItem,
-    deleteInventoryItem,
-    notify,
-  } = useStore();
+  const { inventory, addInventoryItem, updateInventoryItem, deleteInventoryItem, notify } =
+    useStore();
 
   const [query, setQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('All');
@@ -50,7 +42,7 @@ export default function Inventory() {
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
 
   const ngoItems = useMemo(
-    () => inventory.filter((i) => i.ngoId === 'ngo-1'),
+    () => inventory,
     [inventory]
   );
 
@@ -111,8 +103,8 @@ export default function Inventory() {
     } else {
       addInventoryItem({
         ...payload,
-        ngoId: 'ngo-1',
-        ngoName: 'Himalaya Care Foundation',
+        ngoId: '',
+        ngoName: '',
       });
     }
     setModalOpen(false);
@@ -137,23 +129,12 @@ export default function Inventory() {
       align: 'right',
       render: (item) => (
         <span
-          className={`inline-flex items-center gap-1 font-semibold ${
+          className={`font-semibold ${
             item.available < item.minThreshold ? 'text-rose-700' : 'text-[#1b2638]'
           }`}
         >
-          {item.available < item.minThreshold && (
-            <AlertTriangle className="w-3.5 h-3.5 text-rose-600" aria-hidden="true" />
-          )}
           {item.available}
         </span>
-      ),
-    },
-    {
-      key: 'minThreshold',
-      header: 'Min Threshold',
-      align: 'right',
-      render: (item) => (
-        <span className="text-[#5e7184] tabular-nums">{item.minThreshold}</span>
       ),
     },
     {
@@ -171,20 +152,11 @@ export default function Inventory() {
     {
       key: 'status',
       header: 'Stock Status',
-      render: (item) => {
-        const isLow = item.available < item.minThreshold;
-        const deficit = item.minThreshold - item.available;
-        return (
-          <div className="space-y-1">
-            <StatusBadge status={isLow ? 'Low Stock' : 'Healthy'} />
-            {isLow && (
-              <p className="text-[11px] text-rose-700 whitespace-nowrap">
-                Restock {deficit} more {deficit === 1 ? 'unit' : 'units'}
-              </p>
-            )}
-          </div>
-        );
-      },
+      render: (item) => (
+        <StatusBadge
+          status={item.available < item.minThreshold ? 'Low Stock' : 'Healthy'}
+        />
+      ),
     },
     {
       key: 'actions',
@@ -285,37 +257,6 @@ export default function Inventory() {
           </div>
         </div>
 
-        {lowStockAlerts.length > 0 && (
-          <section className="bg-white border border-[#dce4ec] rounded-sm p-4 sm:p-5 space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
-                <h2 className="text-sm font-bold text-[#1b2638]">
-                  Active Low-Stock Alerts ({lowStockAlerts.length})
-                </h2>
-              </div>
-              <span className="text-xs text-[#5e7184] font-serif italic">
-                {alertsMode === 'live'
-                  ? 'Live backend alerts · Synced via FastAPI'
-                  : 'Demo alert data · Updates automatically when stock changes'}
-              </span>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-              {lowStockAlerts.map((alert) => {
-                const matchedItem = ngoItems.find((i) => i.id === alert.inventoryItemId);
-                return (
-                  <LowStockAlertCard
-                    key={alert.id}
-                    alert={alert}
-                    compact
-                    onEdit={matchedItem ? () => openEdit(matchedItem) : undefined}
-                  />
-                );
-              })}
-            </div>
-          </section>
-        )}
-
         <DataTable
           columns={columns}
           data={filtered}
@@ -338,7 +279,7 @@ export default function Inventory() {
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         title={editing ? 'Edit Inventory Item' : 'Add Inventory Item'}
-        subtitle="Changes persist locally in this demonstration workspace"
+        subtitle="Changes are saved to your verified NGO account in PostgreSQL"
       >
         <form onSubmit={handleSave} className="space-y-4">
           <div>
@@ -414,7 +355,8 @@ export default function Inventory() {
                 type="number"
                 min={0}
                 value={form.reserved}
-                onChange={(e) => setForm({ ...form, reserved: e.target.value })}
+                readOnly
+                title="Reserved stock changes automatically through allocations and transfers"
                 className="w-full px-3 py-2 text-sm border border-[#dce4ec] rounded-sm tabular-nums"
               />
             </div>
@@ -432,7 +374,7 @@ export default function Inventory() {
             </div>
             <div>
               <label className="block text-xs font-semibold text-[#1b2638] mb-1">
-                Min Threshold
+                Alert Min
               </label>
               <input
                 type="number"

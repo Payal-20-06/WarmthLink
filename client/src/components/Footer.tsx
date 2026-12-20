@@ -71,7 +71,7 @@ export function Footer() {
       </div>
 
       <div className="border-t border-white/10 py-3.5 px-5 text-center text-[11px] text-white/55">
-        WarmthLink © 2026 · Connecting Resources. Delivering Warmth. All metrics shown use demonstration data.
+        WarmthLink © 2026 · Connecting Resources. Delivering Warmth. Platform activity is powered by WarmthLink records.
       </div>
     </footer>
   );
