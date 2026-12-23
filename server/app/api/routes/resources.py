@@ -357,6 +357,33 @@ def donation_status(donation_id:str,data:StatusIn,db:Session=Depends(get_db),adm
     if not d: raise HTTPException(404,'Donation not found')
     d.status=data.status; donor=db.get(User,d.donor_user_id); notify(db, donor.id, 'Donation status updated', f'Your donation status is now {data.status}.'); db.commit(); return {'success':True,'data':{'status':d.status}}
 
+@router.get('/alerts/low-stock')
+def low_stock_alerts(db: Session = Depends(get_db), user: User = Depends(require_roles('ngo', 'admin')), ngo_id: str | None = Query(None)):
+    q = db.query(Inventory).join(NGO, Inventory.ngo_id == NGO.id).filter(
+        Inventory.available_quantity < Inventory.min_threshold,
+        Inventory.min_threshold > 0,
+        NGO.verification_status == 'Verified'
+    )
+    if user.role == 'ngo':
+        q = q.filter(Inventory.ngo_id == get_ngo(db, user).id)
+    elif ngo_id:
+        q = q.filter(Inventory.ngo_id == uid(ngo_id))
+    rows = q.all()
+    out = []
+    for x in rows:
+        n = db.get(NGO, x.ngo_id)
+        out.append({
+            'id': str(x.id),
+            'inventory_item_id': str(x.id),
+            'item_name': x.item_name,
+            'ngo_id': str(x.ngo_id),
+            'ngo_name': n.organization_name if n else 'NGO',
+            'available_stock': x.available_quantity,
+            'min_threshold': x.min_threshold,
+            'triggered_at': x.updated_at.isoformat()
+        })
+    return {'success': True, 'data': out}
+
 @router.get('/analytics/public')
 def public_analytics(db:Session=Depends(get_db)):
     return {'success':True,'data':{'verified_ngos':db.query(NGO).filter(NGO.verification_status=='Verified').count(),

@@ -13,6 +13,9 @@ class Settings(BaseSettings):
     cloudinary_api_key: str = ""
     cloudinary_api_secret: str = ""
     cloudinary_folder: str = "warmthlink"
+    s3_bucket_name: str = ""
+    s3_region: str = "ap-south-1"
+    s3_folder: str = "uploads"
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     @property

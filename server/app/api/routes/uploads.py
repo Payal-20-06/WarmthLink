@@ -1,9 +1,10 @@
+import uuid
+import boto3
+from botocore.exceptions import ClientError
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from app.api.deps import get_current_user
 from app.core.config import settings
 from app.models.models import User
-import cloudinary
-import cloudinary.uploader
 
 router = APIRouter(prefix='/uploads', tags=['Uploads'])
 ALLOWED_TYPES = {'image/jpeg', 'image/png', 'image/webp'}
@@ -16,13 +17,19 @@ async def upload_image(file: UploadFile = File(...), user: User = Depends(get_cu
     content = await file.read(MAX_BYTES + 1)
     if len(content) > MAX_BYTES:
         raise HTTPException(413, 'Image must be 5 MB or smaller')
-    if not all([settings.cloudinary_cloud_name, settings.cloudinary_api_key, settings.cloudinary_api_secret]):
-        raise HTTPException(503, 'Image upload is not configured. Set Cloudinary credentials in the backend .env file.')
-    cloudinary.config(cloud_name=settings.cloudinary_cloud_name, api_key=settings.cloudinary_api_key, api_secret=settings.cloudinary_api_secret, secure=True)
+    if not settings.s3_bucket_name:
+        raise HTTPException(503, 'Image upload is not configured. Set S3_BUCKET_NAME in the backend .env file.')
+    ext = file.filename.rsplit('.', 1)[-1].lower() if file.filename and '.' in file.filename else 'jpg'
+    key = f"{settings.s3_folder}/{uuid.uuid4().hex}.{ext}"
     try:
-        result = cloudinary.uploader.upload(content, folder=settings.cloudinary_folder, resource_type='image',
-            allowed_formats=['jpg', 'jpeg', 'png', 'webp'],
-            public_id=None)
-    except Exception:
-        raise HTTPException(502, 'Image provider upload failed')
-    return {'success': True, 'data': {'url': result['secure_url'], 'public_id': result['public_id']}}
+        s3 = boto3.client('s3', region_name=settings.s3_region)
+        s3.put_object(
+            Bucket=settings.s3_bucket_name,
+            Key=key,
+            Body=content,
+            ContentType=file.content_type,
+        )
+        url = f"https://{settings.s3_bucket_name}.s3.{settings.s3_region}.amazonaws.com/{key}"
+    except ClientError as e:
+        raise HTTPException(502, f'S3 upload failed: {e.response["Error"]["Message"]}')
+    return {'success': True, 'data': {'url': url, 'key': key}}
