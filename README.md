@@ -4,6 +4,10 @@
 
 WarmthLink is a platform designed to connect people in need of winter essentials with donors, NGOs, and volunteers. It helps coordinate winter relief resources, manage inventory, track requests, and support last-mile distribution.
 
+## Live Demo
+
+[View WarmthLink](https://warmth.amplify.app/)
+
 ## Key Features
 
 - **User Roles:** Separate dashboards for Admins, NGOs, Donors, and Volunteers.
