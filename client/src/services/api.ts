@@ -22,6 +22,15 @@ const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, ''
 
 export const isLiveApiConfigured = Boolean(API_BASE_URL);
 
+function getAuthHeaders(): Record<string, string> {
+  try {
+    const raw = localStorage.getItem('warmthlink_token');
+    return raw ? { Authorization: `Bearer ${raw}` } : {};
+  } catch {
+    return {};
+  }
+}
+
 export async function apiRequest<T>(
   endpoint: string,
   options: RequestInit = {}
@@ -33,6 +42,7 @@ export async function apiRequest<T>(
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
     headers: {
       'Content-Type': 'application/json',
+      ...getAuthHeaders(),
       ...(options.headers || {}),
     },
     ...options,

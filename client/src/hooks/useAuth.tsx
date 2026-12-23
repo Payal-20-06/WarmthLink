@@ -3,10 +3,13 @@ import { DEMO_USERS } from '../data/mockData';
 import { User, UserRole } from '../types';
 
 const AUTH_STORAGE_KEY = 'warmthlink_auth_user_v1';
+const TOKEN_KEY = 'warmthlink_token';
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 
 interface RegisterPayload {
   name: string;
   email: string;
+  password?: string;
   role: UserRole;
   organization?: string;
   location: string;
@@ -15,8 +18,8 @@ interface RegisterPayload {
 
 interface AuthContextValue {
   user: User | null;
-  loginAsRole: (role: UserRole, email?: string) => User;
-  registerUser: (payload: RegisterPayload) => User;
+  loginAsRole: (role: UserRole, email?: string, password?: string) => Promise<User>;
+  registerUser: (payload: RegisterPayload) => Promise<User>;
   logout: () => void;
   getDefaultRouteForRole: (role: UserRole) => string;
 }
@@ -62,25 +65,57 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [user]);
 
-  const loginAsRole = (role: UserRole, email?: string): User => {
+  const loginAsRole = async (role: UserRole, email?: string, password?: string): Promise<User> => {
+    if (API_BASE_URL && email && password) {
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password }),
+        });
+        if (res.ok) {
+          const json = await res.json();
+          const u = json.data.user;
+          localStorage.setItem(TOKEN_KEY, json.data.access_token);
+          const sessionUser: User = {
+            id: u.id, name: u.name, email: u.email, role: u.role,
+            organization: u.organization, location: u.location, phone: u.phone, verified: u.verified,
+          };
+          setUser(sessionUser);
+          return sessionUser;
+        }
+      } catch { /* fall through to demo */ }
+    }
     const base = DEMO_USERS[role] || DEMO_USERS.ngo;
-    const sessionUser: User = {
-      ...base,
-      email: email && email.trim() ? email.trim() : base.email,
-    };
+    const sessionUser: User = { ...base, email: email?.trim() || base.email };
     setUser(sessionUser);
     return sessionUser;
   };
 
-  const registerUser = (payload: RegisterPayload): User => {
+  const registerUser = async (payload: RegisterPayload): Promise<User> => {
+    if (API_BASE_URL && payload.password) {
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/auth/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (res.ok) {
+          const json = await res.json();
+          const u = json.data;
+          const newUser: User = {
+            id: u.id, name: u.name, email: u.email, role: u.role,
+            organization: u.organization, location: u.location, phone: u.phone, verified: u.verified,
+          };
+          setUser(newUser);
+          return newUser;
+        }
+      } catch { /* fall through to demo */ }
+    }
     const newUser: User = {
-      id: `${payload.role}-${Date.now()}`,
-      name: payload.name.trim(),
-      email: payload.email.trim(),
-      role: payload.role,
-      organization: payload.organization?.trim() || undefined,
-      location: payload.location.trim(),
-      phone: payload.phone?.trim() || undefined,
+      id: `${payload.role}-${Date.now()}`, name: payload.name.trim(), email: payload.email.trim(),
+      role: payload.role, organization: payload.organization?.trim() || undefined,
+      location: payload.location.trim(), phone: payload.phone?.trim() || undefined,
       verified: payload.role === 'donor',
     };
     setUser(newUser);
@@ -88,6 +123,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = () => {
+    localStorage.removeItem(TOKEN_KEY);
     setUser(null);
   };
 

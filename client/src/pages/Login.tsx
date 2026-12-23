@@ -41,21 +41,23 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (!email.trim() || !email.includes('@')) {
-      setError('Please enter a valid email address.');
-      return;
+    if (!email.trim() || !email.includes('@')) { setError('Please enter a valid email address.'); return; }
+    if (password.length < 6) { setError('Password must be at least 6 characters.'); return; }
+    setLoading(true);
+    try {
+      const user = await loginAsRole(role, email, password);
+      notify(`Welcome back, ${user.name}`, 'success', 'Signed in successfully.');
+      navigate(getDefaultRouteForRole(role));
+    } catch {
+      setError('Login failed. Please check your credentials.');
+    } finally {
+      setLoading(false);
     }
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters.');
-      return;
-    }
-
-    const user = loginAsRole(role, email);
-    notify(`Welcome back, ${user.name}`, 'success', 'Signed into demonstration workspace.');
-    navigate(getDefaultRouteForRole(role));
   };
 
   return (
@@ -204,9 +206,10 @@ export default function Login() {
 
               <button
                 type="submit"
-                className="w-full py-3 rounded-md bg-[#11223a] hover:bg-[#192d4a] text-white text-sm font-bold tracking-tight transition-colors cursor-pointer shadow-sm"
+                disabled={loading}
+                className="w-full py-3 rounded-md bg-[#11223a] hover:bg-[#192d4a] text-white text-sm font-bold tracking-tight transition-colors cursor-pointer shadow-sm disabled:opacity-60"
               >
-                Enter {ROLE_OPTIONS.find((r) => r.role === role)?.title} Dashboard
+                {loading ? 'Signing in…' : `Enter ${ROLE_OPTIONS.find((r) => r.role === role)?.title} Dashboard`}
               </button>
             </form>
 

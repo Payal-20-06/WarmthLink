@@ -61,38 +61,24 @@ export default function Register() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (!name.trim()) {
-      setError('Please enter your full name.');
-      return;
+    if (!name.trim()) { setError('Please enter your full name.'); return; }
+    if (!email.trim() || !email.includes('@')) { setError('Please enter a valid email address.'); return; }
+    if (password.length < 6) { setError('Password must be at least 6 characters.'); return; }
+    setLoading(true);
+    try {
+      const user = await registerUser({ name, email, password, role, organization: organization || undefined, location: region, phone: phone || undefined });
+      notify(`Account created for ${user.name}`, 'success', 'Registration successful.');
+      navigate(getDefaultRouteForRole(role));
+    } catch {
+      setError('Registration failed. Please try again.');
+    } finally {
+      setLoading(false);
     }
-    if (!email.trim() || !email.includes('@')) {
-      setError('Please enter a valid email address.');
-      return;
-    }
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters.');
-      return;
-    }
-
-    const user = registerUser({
-      name,
-      email,
-      role,
-      organization: organization || undefined,
-      location: region,
-      phone: phone || undefined,
-    });
-
-    notify(
-      `Account created for ${user.name}`,
-      'success',
-      'Demo registration saved locally in your browser.'
-    );
-    navigate(getDefaultRouteForRole(role));
   };
 
   return (
@@ -285,9 +271,10 @@ export default function Register() {
               </p>
               <button
                 type="submit"
-                className="w-full sm:w-auto px-8 py-3 rounded-md bg-[#11223a] hover:bg-[#192d4a] text-white text-sm font-bold tracking-tight transition-colors cursor-pointer shadow-sm"
+                disabled={loading}
+                className="w-full sm:w-auto px-8 py-3 rounded-md bg-[#11223a] hover:bg-[#192d4a] text-white text-sm font-bold tracking-tight transition-colors cursor-pointer shadow-sm disabled:opacity-60"
               >
-                Create Account & Continue
+                {loading ? 'Creating Account…' : 'Create Account & Continue'}
               </button>
             </div>
           </form>

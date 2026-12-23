@@ -1,4 +1,6 @@
 import uuid
+import json
+import boto3
 from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
@@ -7,8 +9,30 @@ from app.db.session import get_db
 from app.models.models import User, NGO, Inventory, CommunityRequest, Allocation, Transfer, Delivery, Donation, Notification
 from app.schemas.schemas import NGOIn, InventoryIn, InventoryUpdate, RequestIn, StatusIn, AllocateIn, TransferIn, DeliveryAssignIn, DeliveryStatusIn, DonationIn
 from app.api.deps import get_current_user, require_roles
+from app.core.config import settings
 
 router = APIRouter(tags=['WarmthLink resources'])
+
+def trigger_low_stock_lambda(inventory: Inventory, ngo: NGO):
+    if not settings.lambda_function_name:
+        return
+    try:
+        client = boto3.client('lambda', region_name=settings.lambda_region)
+        payload = {
+            'inventory_id': str(inventory.id),
+            'item_name': inventory.item_name,
+            'ngo_id': str(inventory.ngo_id),
+            'ngo_name': ngo.organization_name,
+            'available_quantity': inventory.available_quantity,
+            'min_threshold': inventory.min_threshold,
+        }
+        client.invoke(
+            FunctionName=settings.lambda_function_name,
+            InvocationType='Event',  # async, non-blocking
+            Payload=json.dumps(payload).encode(),
+        )
+    except Exception as e:
+        print(f'Lambda trigger failed (non-fatal): {e}')
 def notify(db: Session, user_id, title: str, message: str):
     db.add(Notification(user_id=user_id, title=title, message=message, is_read=False))
 
@@ -151,7 +175,9 @@ def update_inventory(item_id:str,data:InventoryUpdate,db:Session=Depends(get_db)
         x.total_quantity=total; x.available_quantity=total-x.reserved_quantity
     for key,value in changes.items():
         if key!='total_quantity': setattr(x,key,value)
-    db.commit(); return {'success':True,'message':'Inventory updated'}
+    db.commit()
+    trigger_low_stock_lambda(x, ngo)
+    return {'success':True,'message':'Inventory updated'}
 
 @router.delete('/inventory/{item_id}',status_code=204)
 def delete_inventory(item_id:str,db:Session=Depends(get_db),user:User=Depends(require_roles('ngo'))):
