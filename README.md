@@ -8,6 +8,24 @@ WarmthLink is a platform designed to connect people in need of winter essentials
 
 [View WarmthLink](https://warmth.amplify.app/)
 
+![WarmthLink homepage](docs/warmthlink-preview.png)
+
+## How It Works
+
+```mermaid
+flowchart LR
+    A[Community member submits relief request] --> B[NGO reviews and verifies request]
+    B --> C[Available resources are matched]
+    C --> D[Volunteer receives delivery assignment]
+    D --> E[Volunteer delivers essential supplies]
+    E --> F[Donation and delivery are recorded]
+
+    G[Inventory stock is updated] --> H{Stock below threshold?}
+    H -->|Yes| I[AWS Lambda processes low-stock alert]
+    I --> J[NGO dashboard displays alert]
+    H -->|No| K[Inventory remains active]
+```
+
 ## Key Features
 
 - **User Roles:** Separate dashboards for Admins, NGOs, Donors, and Volunteers.
@@ -30,10 +48,26 @@ WarmthLink is a platform designed to connect people in need of winter essentials
 - Recharts
 - Lucide React
 
-### Backend (In Progress)
-- FastAPI (planned)
-- PostgreSQL (planned)
-- AWS Lambda (planned for low-stock alert processing)
+### Backend
+- FastAPI
+- PostgreSQL
+
+### AWS and Cloud Deployment
+- AWS Amplify for the hosted frontend
+- Amazon EC2 for application hosting
+- Amazon S3 for bucket storage
+- AWS Lambda for low-stock alert processing
+
+## Skills Highlighted
+
+- Full-stack web application development
+- React component and dashboard development
+- TypeScript and responsive UI implementation
+- REST API integration
+- Cloud deployment and hosting
+- AWS Amplify, EC2, S3, and Lambda integration
+- Inventory and resource workflow design
+- Community relief coordination and alert automation
 
 ## Project Structure
 
@@ -62,6 +96,14 @@ WarmthLink/
 ├── .gitignore
 └── README.md
 ```
+
+## AWS Architecture
+
+- **AWS Amplify:** Hosts and serves the React frontend at [warmth.amplify.app](https://warmth.amplify.app/)
+- **Amazon EC2:** Hosts the application backend
+- **Amazon S3:** Stores application assets and bucket data
+- **AWS Lambda:** Processes inventory thresholds and generates low-stock alerts
+- **PostgreSQL:** Stores inventory, request, donation, and user data
 
 ## Run Locally
 
@@ -107,7 +149,7 @@ npm run dev
 
 ## Low-Stock Inventory Alert System
 
-WarmthLink includes a frontend implementation for monitoring inventory stock levels and displaying low-stock alerts.
+WarmthLink monitors inventory stock levels and displays low-stock alerts using an AWS Lambda workflow.
 
 ### Workflow
 
@@ -124,7 +166,7 @@ WarmthLink includes a frontend implementation for monitoring inventory stock lev
 | PATCH | `/api/inventory/{itemId}` | Update inventory stock and threshold |
 | GET | `/api/alerts/low-stock` | Fetch low-stock alerts |
 
-**Note:** These API contracts are defined in the frontend. Backend implementation and integration are in progress.
+**Note:** These API contracts connect the frontend to the backend and AWS-based alert services.
 
 ### Demo and Live Data
 
@@ -137,10 +179,10 @@ The frontend currently supports demo and live alert modes:
 
 - Frontend development: Implemented.
 - Low-stock alert frontend: Implemented.
-- Backend development: In progress.
-- PostgreSQL database integration: Pending.
-- AWS Lambda integration: Pending.
-- Full frontend-backend integration: Pending.
+- AWS Amplify frontend hosting: Implemented.
+- EC2 backend hosting: Implemented.
+- S3 bucket integration: Implemented.
+- AWS Lambda low-stock alerts: Implemented.
 
 ## Important Note
 
